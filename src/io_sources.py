@@ -1,7 +1,8 @@
-"""输入源读取：支持 CSV 与 JSONL。
+"""Input source reader: supports CSV and JSONL.
 
-每条记录规整成 {"source": ..., "text": ...} 的统一结构，
-下游 pipeline 不关心数据从哪来——方便以后接 IMAP 邮箱、API、消息队列等新源。
+Each record is normalized to a uniform {"source": ..., "text": ...} shape, so the
+downstream pipeline doesn't care where the data came from -- making it easy to add
+new sources later (IMAP inbox, an API, a message queue, etc.).
 """
 from __future__ import annotations
 
@@ -12,18 +13,19 @@ from typing import Iterator
 
 
 def _pick_text(row: dict) -> str:
-    """从一行里挑出要分类的文本：优先常见字段，否则拼接全部值。"""
+    """Pick the text to classify from a row: prefer common fields, otherwise
+    concatenate all values."""
     for key in ("text", "body", "message", "content", "description"):
         if row.get(key):
             return str(row[key])
-    # 没有约定字段就把所有值拼起来（容错）
+    # No known field, so concatenate all values (best-effort fallback)
     return " ".join(str(v) for v in row.values() if v)
 
 
 def read_records(path: str) -> Iterator[dict]:
     p = Path(path)
     if not p.exists():
-        raise FileNotFoundError(f"输入文件不存在：{path}")
+        raise FileNotFoundError(f"Input file not found: {path}")
 
     suffix = p.suffix.lower()
     if suffix == ".csv":
@@ -43,4 +45,4 @@ def read_records(path: str) -> Iterator[dict]:
                 if text.strip():
                     yield {"source": p.name, "text": text}
     else:
-        raise ValueError(f"不支持的文件类型：{suffix}（支持 .csv / .jsonl）")
+        raise ValueError(f"Unsupported file type: {suffix} (supported: .csv / .jsonl)")

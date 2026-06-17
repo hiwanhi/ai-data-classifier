@@ -1,6 +1,7 @@
-"""编排层：读取 -> 幂等跳过 -> 分类 -> 入库 / 失败进死信。
+"""Orchestration layer: read -> idempotent skip -> classify -> store / dead-letter.
 
-单条记录出错被隔离，绝不拖垮整批；返回一份可读的运行报告。
+A single failing record is isolated and never takes down the batch; returns a
+readable run report.
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ def run(input_path: str) -> dict:
     for rec in read_records(input_path):
         rid = content_hash(rec["source"], rec["text"])
 
-        # 幂等：已处理过的直接跳过，重复跑零成本
+        # Idempotency: skip already-processed records, so reruns cost nothing
         if store.already_processed(rid):
             skipped += 1
             continue
@@ -33,7 +34,7 @@ def run(input_path: str) -> dict:
             store.save(rid, rec["source"], rec["text"], result)
             processed += 1
         except Exception as err:
-            # 单条失败隔离：落死信表，继续处理后面的
+            # Isolate single-record failures: write to dead-letter, keep going
             store.save_dead_letter(rid, rec["source"], rec["text"], str(err))
             failed += 1
 

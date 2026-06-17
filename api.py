@@ -1,10 +1,11 @@
-"""FastAPI 服务：把分类能力暴露成 HTTP API，方便接入客户已有系统。
+"""FastAPI service: exposes classification as an HTTP API for easy integration
+into existing systems.
 
-启动：
+Run:
     uvicorn api:app --reload
-接口：
-    GET  /health             健康检查
-    POST /classify {text}    对单条文本分类，返回结构化结果
+Endpoints:
+    GET  /health             health check
+    POST /classify {text}    classify a single text, returns a structured result
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from pydantic import BaseModel, Field
 
 app = FastAPI(
     title="AI Data Classifier API",
-    description="把邮件/工单/线索等文本自动分类、抽取结构化字段。",
+    description="Automatically classify emails/tickets/leads and extract structured fields.",
     version="0.1.0",
 )
 
@@ -30,7 +31,7 @@ def get_classifier():
 
 
 class ClassifyRequest(BaseModel):
-    text: str = Field(..., min_length=1, description="待分类文本")
+    text: str = Field(..., min_length=1, description="text to classify")
 
 
 class ClassifyResponse(BaseModel):

@@ -1,8 +1,11 @@
-"""SQLite 存储层：幂等写入 + 死信表 + 统计 + 导出。
+"""SQLite storage layer: idempotent writes + dead-letter table + stats + export.
 
-生产级自动化的关键不是「跑一次」，而是「能反复安全地跑」：
-- 幂等：用内容哈希做主键，重复跑同一批数据不会产生重复记录，也跳过已处理项。
-- 死信表：单条失败不影响整批，失败项落 dead_letters 表供人工排查重试。
+The key to production-grade automation isn't "running once" but "running safely,
+repeatedly":
+- Idempotency: a content hash as the primary key means rerunning the same batch
+  produces no duplicate rows and skips already-processed items.
+- Dead-letter table: a single failure never breaks the whole batch; failed items
+  land in dead_letters for manual inspection and retry.
 """
 from __future__ import annotations
 
@@ -37,7 +40,7 @@ class Store:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS classified (
-                    id TEXT PRIMARY KEY,            -- content_hash，保证幂等
+                    id TEXT PRIMARY KEY,            -- content_hash, guarantees idempotency
                     source TEXT,
                     raw_text TEXT,
                     category TEXT,
